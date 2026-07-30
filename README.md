@@ -1,65 +1,51 @@
 # AguaBioSmart — Prototipo funcional
 
-Prototipo web (HTML/CSS/JS puro, sin frameworks ni instalación de dependencias) que simula el
-funcionamiento de la app móvil descrita en el proyecto: captura de la tira reactiva, interpretación
-automática de parámetros (pH, cloro, alcalinidad, dureza), alertas/recomendaciones, historial y
-mapa de riesgo hídrico comunitario.
+App web (HTML + CSS + JS puro) que hace real lo que el mockup solo simulaba:
 
-**Los datos del análisis son simulados** (generados aleatoriamente en el navegador) — no hay
-procesamiento real de imagen ni backend. Es un prototipo de interfaz y flujo, pensado para
-presentación académica.
+- **Cámara real** (`getUserMedia`) con visor en vivo y guías de encuadre para las 4 zonas de la tira reactiva. Si el navegador o el permiso fallan, hay un botón "Subir foto" que abre la cámara nativa del celular (`<input type="file" capture="environment">`).
+- **Análisis de color real**: al escanear, se toma un frame del video (o de la foto subida), se recorta cada una de las 4 franjas y se calcula el color promedio real de esos píxeles.
+- **Interpolación colorimétrica**: cada color medido se compara contra una tabla de calibración (RGB → valor de pH / cloro / alcalinidad / dureza) y se interpola entre los dos puntos de referencia más cercanos. Son tablas de referencia con fines educativos, no de laboratorio certificado.
+- **Geolocalización real** del dispositivo (`navigator.geolocation`) al momento de escanear, con geocodificación inversa opcional (Nominatim/OpenStreetMap) para mostrar un nombre de lugar.
+- **Mapa real** con Leaflet + capas de OpenStreetMap, mostrando cada muestra guardada como un punto de color (verde/ámbar/rojo) según el resultado.
+- **Historial persistente** en `localStorage` del navegador (por dispositivo).
 
-## Estructura de archivos
+## Cómo probarla en tu celular con ngrok
 
+La cámara y la geolocalización **solo funcionan en un contexto seguro** (HTTPS, o `localhost`). Por eso necesitas un túnel HTTPS como ngrok para probarla desde el celular.
+
+### 1. Levanta un servidor local
+
+Desde la carpeta `aguabiosmart/` (donde están `index.html`, `style.css`, `app.js`):
+
+```bash
+# Opción A: Python (viene preinstalado en la mayoría de sistemas)
+python3 -m http.server 8000
+
+# Opción B: Node
+npx serve -l 8000
 ```
-aguabiosmart/
-├── index.html        → estructura de las 4 pantallas de la app
-├── css/
-│   └── style.css      → estilos (paleta, tipografía, componentes)
-├── js/
-│   └── app.js          → lógica: simulación de análisis, navegación, historial, mapa
-└── README.md
+
+Verifica que abre en tu propio navegador: `http://localhost:8000`
+
+### 2. Expón ese puerto con ngrok
+
+En otra terminal:
+
+```bash
+ngrok http 8000
 ```
 
-## Cómo ejecutarlo en VS Code
+Ngrok te dará una URL pública tipo `https://algo-random.ngrok-free.app`. Ábrela desde el navegador de tu celular (Chrome/Safari).
 
-**Opción A — Extensión Live Server (recomendada)**
-1. Abre la carpeta `aguabiosmart` en VS Code (`Archivo → Abrir carpeta…`).
-2. Instala la extensión **Live Server** (de Ritwick Dey) desde el panel de extensiones.
-3. Click derecho sobre `index.html` → **"Open with Live Server"**.
-4. Se abrirá automáticamente en tu navegador en `http://127.0.0.1:5500`.
+### 3. Da los permisos cuando el navegador los pida
 
-**Opción B — Servidor local con Python** (si no quieres instalar extensiones)
-1. Abre una terminal en VS Code dentro de la carpeta del proyecto (`Ctrl + ñ` o `Terminal → Nueva terminal`).
-2. Ejecuta:
-   ```bash
-   python -m http.server 8000
-   ```
-3. Abre tu navegador en `http://localhost:8000`.
+- Permiso de **cámara** → para escanear la tira.
+- Permiso de **ubicación** → para geolocalizar la muestra y verla en el mapa.
 
-**Opción C — Abrir directamente**
-También puedes hacer doble clic en `index.html` y abrirlo directo en el navegador. Todo funciona
-excepto que algunos navegadores restringen la carga de imágenes locales (`<input type="file">`
-sigue funcionando bien igual).
+Si niegas alguno, la app sigue funcionando (usa "Subir foto" o guarda sin coordenadas).
 
-> El mapa (pestaña "Mapa") necesita conexión a internet porque carga los mapas base de
-> OpenStreetMap y la librería Leaflet desde un CDN.
+## Notas para la sustentación
 
-## Qué probar en la demo
-
-1. **Captura**: sube cualquier foto (simula la tira reactiva), escribe un sector y pulsa
-   "Analizar muestra".
-2. **Resultado**: verás la tira con los 4 parámetros coloreados según el resultado, los valores
-   numéricos y una recomendación/alerta según el nivel de riesgo.
-3. **Historial**: cada muestra analizada queda registrada aquí; haz varias para poblar la lista.
-4. **Mapa**: cada muestra aparece como un punto de color (verde/ámbar/rojo) cerca de Luz de
-   América, simulando el mapa de riesgo hídrico comunitario que describe el proyecto.
-
-## Próximos pasos si quieren llevarlo más lejos
-
-- Reemplazar `simulateAnalysis()` en `js/app.js` por un análisis real de color de la imagen
-  (por ejemplo, leyendo píxeles de zonas fijas de la tira con `<canvas>`).
-- Conectar el historial a una base de datos (Firebase, Supabase) para persistencia real y
-  compartir resultados entre usuarios.
-- Ajustar los rangos de referencia (`RANGES` en `app.js`) con los valores normativos exactos
-  que estén usando como fuente (INEN, OMS, etc.).
+- Como no cuentan con un biosensor físico real, cualquier objeto con 4 franjas de color (una tira de papel pintada, una tarjeta de colores, o incluso la tira reactiva real si la consiguen) sirve para la demo: el sistema lee el color real de la foto, no un valor fijo.
+- Las tablas de calibración (`CAL` en `app.js`) son el punto que pueden defender/ajustar frente al profesor: expliquen que en un producto real estas tablas saldrían de calibrar las tiras reactivas específicas que se compren, fotografiándolas en concentraciones conocidas.
+- El historial y el mapa son **por dispositivo** (no hay backend/base de datos compartida). Para simular el "mapa comunitario" del proyecto original, pueden escanear desde 2-3 celulares distintos usando la misma URL de ngrok y mostrar cómo cada uno guarda su propio punto — o, como siguiente paso, conectar un backend (Firebase, Supabase) para centralizar los datos entre usuarios.
