@@ -29,9 +29,10 @@ Verifica que abre en tu propio navegador: `http://localhost:8000`
 
 ### 2. Expón ese puerto con ngrok
 
-Registrarse en ngrok: https://dashboard.ngrok.com/login
-Copia tu authtoken del dashboard
-Corre una vez: ngrok config add-authtoken TOKEN
+- Registrarse en ngrok: https://dashboard.ngrok.com/login
+- Copia tu authtoken del dashboard
+- Corre una vez: ngrok config add-authtoken TOKEN
+
 En otra terminal:
 
 ```bash
