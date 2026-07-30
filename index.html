@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AguaBioSmart — Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="backdrop">
+  <p class="backdrop__label">AGUABIOSMART — PROTOTIPO FUNCIONAL</p>
+  <p class="backdrop__sub">Emprendimiento y Gestión · ESPE Santo Domingo</p>
+</div>
+
+<div class="phone">
+  <div class="phone__notch"></div>
+
+  <header class="app-header">
+    <div class="app-header__brand">
+      <span class="strip-icon">
+        <span></span><span></span><span></span><span></span>
+      </span>
+      <div>
+        <h1>AguaBioSmart</h1>
+        <p id="header-sub">Monitoreo hídrico comunitario</p>
+      </div>
+    </div>
+    <div class="conn-chip" id="conn-chip">
+      <span class="dot"></span> En línea
+    </div>
+  </header>
+
+  <main class="app-main" id="app-main">
+
+    <!-- PANTALLA: CAPTURA -->
+    <section class="screen" data-screen="captura">
+      <p class="eyebrow">01 · Nueva muestra</p>
+      <h2 class="screen-title">Analiza tu agua</h2>
+      <p class="screen-copy">Toma una foto de la tira reactiva después de sumergirla en la muestra durante 15 segundos.</p>
+
+      <div class="capture-card">
+        <div class="capture-preview" id="capture-preview">
+          <div class="strip-visual strip-visual--idle" id="idle-strip">
+            <div class="strip-pad" data-param="ph"><span>pH</span></div>
+            <div class="strip-pad" data-param="cloro"><span>Cl</span></div>
+            <div class="strip-pad" data-param="alcalinidad"><span>Alc</span></div>
+            <div class="strip-pad" data-param="dureza"><span>Dur</span></div>
+          </div>
+          <img id="preview-img" alt="Vista previa de la tira" hidden>
+        </div>
+
+        <label class="file-btn" for="photo-input">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h2l1.2-1.6A2 2 0 0 1 10.8 3.6h2.4a2 2 0 0 1 1.6.8L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13" r="3.4" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span id="file-btn-label">Subir foto de la tira</span>
+        </label>
+        <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+
+        <label class="field">
+          <span>Sector / comunidad</span>
+          <input type="text" id="location-input" list="sector-list" placeholder="Ej. Luz de América, centro" value="Luz de América">
+          <datalist id="sector-list">
+            <option value="Luz de América, centro">
+            <option value="Recinto Nueva Aurora">
+            <option value="Recinto San Vicente del Búa">
+            <option value="Recinto El Progreso">
+            <option value="Zona rural dispersa">
+          </datalist>
+        </label>
+
+        <button class="btn-primary" id="analyze-btn">Analizar muestra</button>
+        <p class="hint">Prototipo con datos simulados con fines de demostración académica.</p>
+      </div>
+    </section>
+
+    <!-- PANTALLA: RESULTADOS -->
+    <section class="screen" data-screen="resultados" hidden>
+      <div id="result-empty" class="empty-state">
+        <p class="empty-state__title">Aún no hay resultados</p>
+        <p class="empty-state__copy">Analiza una muestra en la pestaña Captura para ver el diagnóstico aquí.</p>
+      </div>
+
+      <div id="result-content" hidden>
+        <div class="risk-banner" id="risk-banner">
+          <span class="risk-banner__label" id="risk-label">—</span>
+          <span class="risk-banner__meta" id="risk-meta">—</span>
+        </div>
+
+        <div class="strip-visual strip-visual--result" id="result-strip">
+          <div class="strip-pad" data-param="ph"><span>pH</span></div>
+          <div class="strip-pad" data-param="cloro"><span>Cl</span></div>
+          <div class="strip-pad" data-param="alcalinidad"><span>Alc</span></div>
+          <div class="strip-pad" data-param="dureza"><span>Dur</span></div>
+        </div>
+
+        <div class="readout-grid" id="readout-grid"></div>
+
+        <div class="alert-card" id="alert-card">
+          <p class="alert-card__title" id="alert-title">Recomendación</p>
+          <p class="alert-card__body" id="alert-body">—</p>
+        </div>
+
+        <button class="btn-secondary" id="goto-history-btn">Ver en historial</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA: HISTORIAL -->
+    <section class="screen" data-screen="historial" hidden>
+      <p class="eyebrow">03 · Registro</p>
+      <h2 class="screen-title">Historial de muestras</h2>
+      <div id="history-empty" class="empty-state">
+        <p class="empty-state__title">Todavía no hay muestras guardadas</p>
+        <p class="empty-state__copy">Cada análisis que realices se guardará aquí automáticamente.</p>
+      </div>
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+
+    <!-- PANTALLA: MAPA -->
+    <section class="screen" data-screen="mapa" hidden>
+      <p class="eyebrow">04 · Vigilancia comunitaria</p>
+      <h2 class="screen-title">Mapa de riesgo hídrico</h2>
+      <div id="map" class="map-box"></div>
+      <div class="legend">
+        <span><i class="dot dot--good"></i>Buena</span>
+        <span><i class="dot dot--warn"></i>Moderada</span>
+        <span><i class="dot dot--bad"></i>Riesgo</span>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="app-nav">
+    <button class="nav-btn is-active" data-nav="captura">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h2l1.2-1.6A2 2 0 0 1 10.8 3.6h2.4a2 2 0 0 1 1.6.8L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13" r="3.4" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>Captura</span>
+    </button>
+    <button class="nav-btn" data-nav="resultados">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 20V10M12 20V4M19 20v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Resultado</span>
+    </button>
+    <button class="nav-btn" data-nav="historial">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Historial</span>
+    </button>
+    <button class="nav-btn" data-nav="mapa">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 4 4 6.5v13L9 17l6 2.5 5-2.5v-13L15 6.5 9 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4v13M15 6.5v13" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>Mapa</span>
+    </button>
+  </nav>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
